@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import importlib.metadata
-import importlib.util
 import json
 from pathlib import Path
-import sys
-import traceback
 from typing import Any
 
 import pandas as pd
@@ -22,54 +18,7 @@ CLEANED_PATH = DATA_DIR / "cleaned_inventory.csv"
 
 st.set_page_config(page_title="SpendOptix Inventory Explorer", page_icon="◈", layout="wide")
 
-# TEMPORARY CLOUD DIAGNOSTIC: remove this block after confirming the Cloud runtime path.
-st.subheader("TEMPORARY CLOUD DIAGNOSTIC")
-st.write("sys.executable")
-st.code(sys.executable, language="text")
-st.write("sys.version")
-st.code(sys.version, language="text")
-st.write("sys.path")
-st.code("\n".join(sys.path), language="text")
-
-try:
-    _plotly_spec = importlib.util.find_spec("plotly")
-    st.write('importlib.util.find_spec("plotly")')
-    st.code(repr(_plotly_spec), language="text")
-except Exception as exc:
-    st.error(f'find_spec("plotly") failed: {type(exc).__name__}: {exc!r}')
-    st.code(traceback.format_exc(), language="text")
-
-try:
-    _plotly_distribution_version = importlib.metadata.version("plotly")
-    st.write('importlib.metadata.version("plotly")')
-    st.code(_plotly_distribution_version, language="text")
-except Exception as exc:
-    st.error(f'metadata.version("plotly") failed: {type(exc).__name__}: {exc!r}')
-    st.code(traceback.format_exc(), language="text")
-
-_PLOTLY_IMPORT_ERRORS: list[str] = []
-try:
-    import plotly as _plotly
-
-    st.write(f"import plotly: OK ({getattr(_plotly, '__file__', 'no __file__')})")
-except Exception as exc:
-    _PLOTLY_IMPORT_ERRORS.append(f"import plotly: {type(exc).__name__}: {exc!r}")
-    st.error(_PLOTLY_IMPORT_ERRORS[-1])
-    st.code(traceback.format_exc(), language="text")
-
-try:
-    import plotly.express as _plotly_express
-
-    st.write(f"import plotly.express: OK ({getattr(_plotly_express, '__file__', 'no __file__')})")
-except Exception as exc:
-    _PLOTLY_IMPORT_ERRORS.append(f"import plotly.express: {type(exc).__name__}: {exc!r}")
-    st.error(_PLOTLY_IMPORT_ERRORS[-1])
-    st.code(traceback.format_exc(), language="text")
-
-if _PLOTLY_IMPORT_ERRORS:
-    render_property_detail = None
-else:
-    from src.components import render_property_detail
+from src.components import render_property_detail
 
 from src.data_cleaning import clean_inventory
 from src.estimation import AGE_BANDS, AFFINITIES, CONTENT_CATEGORIES, INCOME_BANDS, LANGUAGES
@@ -521,9 +470,6 @@ def _methodology_page(frame: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    if _PLOTLY_IMPORT_ERRORS:
-        st.error("Plotly import checks failed. The app stopped after displaying the diagnostic details above.")
-        st.stop()
     try:
         frame = load_inventory(str(CLEANED_PATH), str(SOURCE_PATH))
     except Exception as exc:  # Surface a helpful startup message rather than a cryptic traceback.
